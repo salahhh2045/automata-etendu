@@ -1170,3 +1170,85 @@ class AnalyseMixin:
                     seen.add(nxt)
                     queue.append(nxt)
         return True
+
+    def eliminate_state(self, state):
+        """
+        Eliminate one intermediate state of a GNFA (state elimination).
+
+        For every pair (p, q) of remaining states, the new label is
+        R(p,q) | R(p,s) R(s,s)* R(s,q), where s is the removed state.
+
+        Parameters
+        ----------
+        state
+            State to remove. It must be neither the initial nor the
+            final state of the GNFA.
+
+        Returns
+        -------
+        GNFA
+            A new GNFA of the same class with one state fewer.
+            ``self`` is not modified.
+
+        Complexity
+        ----------
+        O(|Q|^2) label combinations.
+
+        References
+        ----------
+        Sipser, Introduction to the Theory of Computation, section 1.3.
+        """
+        if not hasattr(self, "final_state"):
+            raise TypeError("eliminate_state requires a GNFA")
+        if state not in self.states:
+            raise ValueError(f"unknown state: {state!r}")
+        if state in (self.initial_state, self.final_state):
+            raise ValueError("cannot eliminate the initial or final state")
+
+        def wrap(r):
+            return r if len(r) <= 1 else "(" + r + ")"
+
+        def concat(*parts):
+            if any(p is None for p in parts):
+                return None
+            return "".join(wrap(p) if "|" in p else p for p in parts)
+
+        def star(r):
+            if not r:
+                return ""
+            return wrap(r) + "*"
+
+        def union(r1, r2):
+            if r1 is None:
+                return r2
+            if r2 is None or r1 == r2:
+                return r1
+            if r1 == "":
+                return wrap(r2) + "?"
+            if r2 == "":
+                return wrap(r1) + "?"
+            return r1 + "|" + r2
+
+        def label(p, q):
+            return self.transitions.get(p, {}).get(q)
+
+        loop = star(label(state, state))
+        remaining = self.states - {state}
+        new_transitions = {}
+        for p in remaining:
+            row = {}
+            for q in remaining:
+                if p == self.final_state or q == self.initial_state:
+                    if q in self.transitions.get(p, {}):
+                        row[q] = label(p, q)
+                    continue
+                bypass = concat(label(p, state), loop, label(state, q))
+                row[q] = union(label(p, q), bypass)
+            new_transitions[p] = row
+        return type(self)(
+            states=frozenset(remaining),
+            input_symbols=self.input_symbols,
+            transitions=new_transitions,
+            initial_state=self.initial_state,
+            final_state=self.final_state,
+        )
