@@ -83,3 +83,34 @@ def test_left_quotient_by_empty_word_preserves_language():
 
     assert result.accepts_input("ab")
     assert not result.accepts_input("a")
+
+def test_brzozowski_minimize_dfa():
+    automate = make_exact_ab_dfa()
+    result = automate.brzozowski_minimize()
+
+    assert result.is_minimal()
+    assert result.language_equals(automate)
+    assert result.accepts_input("ab")
+    assert not result.accepts_input("a")
+
+
+def test_brzozowski_minimize_nfa():
+    from automata_extensions.fa import ExtendedNFA
+
+    automate = ExtendedNFA(
+        states={"q0", "q1"},
+        input_symbols={"a", "b"},
+        transitions={
+            "q0": {"a": {"q0", "q1"}, "b": {"q0"}},
+            "q1": {},
+        },
+        initial_state="q0",
+        final_states={"q1"},
+    )
+    result = automate.brzozowski_minimize()
+
+    assert result.is_minimal()
+    assert result.language_equals(automate.determinize())
+    assert result.accepts_input("a")
+    assert result.accepts_input("ba")
+    assert not result.accepts_input("ab")

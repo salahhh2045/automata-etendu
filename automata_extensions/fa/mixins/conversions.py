@@ -313,3 +313,26 @@ class ConversionMixin:
         return self.reverse().left_quotient(
             tuple(reversed(symbols))
         ).reverse()
+
+    def brzozowski_minimize(self):
+        """Return a minimal DFA using Brzozowski's algorithm.
+
+        Complexity
+        ----------
+        O(2^|Q|) in the worst case.
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        if isinstance(self, GNFA):
+            raise TypeError("brzozowski_minimize is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)):
+            raise TypeError("brzozowski_minimize requires a DFA or NFA")
+
+        return (
+            self.reverse()
+            .determinize()
+            .reverse()
+            .determinize()
+        )
