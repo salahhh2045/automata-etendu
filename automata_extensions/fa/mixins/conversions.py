@@ -192,3 +192,53 @@ class ConversionMixin:
             initial_state=left_map[self.initial_state],
             final_states={right_map[state] for state in other.final_states},
         )
+
+    def kleene_star(self):
+        """Return an NFA recognizing the Kleene star of this language.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        from ..nfa import ExtendedNFA
+
+        if isinstance(self, GNFA):
+            raise TypeError("kleene_star is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)):
+            raise TypeError("kleene_star requires a DFA or NFA")
+
+        state_map = {state: ("state", state) for state in self.states}
+        new_initial = ("kleene_star_initial",)
+        transitions = {mapped: {} for mapped in state_map.values()}
+
+        is_dfa = isinstance(self, DFA)
+        for source, row in self.transitions.items():
+            for symbol, targets in row.items():
+                if is_dfa:
+                    targets = (targets,)
+                transitions[state_map[source]].setdefault(
+                    symbol, set()
+                ).update(state_map[target] for target in targets)
+
+        transitions[new_initial] = {"": {state_map[self.initial_state]}}
+        for final_state in self.final_states:
+            transitions[state_map[final_state]].setdefault("", set()).add(
+                state_map[self.initial_state]
+            )
+
+        return ExtendedNFA(
+            states=set(state_map.values()) | {new_initial},
+            input_symbols=set(self.input_symbols),
+            transitions=transitions,
+            initial_state=new_initial,
+            final_states={new_initial}
+            | {state_map[state] for state in self.final_states},
+        )
+
+    def star(self):
+        """Alias for kleene_star()."""
+        return self.kleene_star()

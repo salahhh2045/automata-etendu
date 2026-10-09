@@ -51,3 +51,36 @@ def test_concatenate_handles_epsilon_transitions():
     assert result.accepts_input("b")
     assert result.accepts_input("bbb")
     assert not result.accepts_input("a")
+
+def test_kleene_star_accepts_repetitions_and_empty_word():
+    automate = ExtendedDFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q1"}, "q1": {}},
+        initial_state="q0",
+        final_states={"q1"},
+        allow_partial=True,
+    )
+
+    result = automate.kleene_star()
+
+    assert result.accepts_input("")
+    assert result.accepts_input("a")
+    assert result.accepts_input("aa")
+    assert result.accepts_input("aaa")
+    assert len(automate.states) == 2
+
+
+def test_kleene_star_of_empty_language_accepts_only_empty_word():
+    automate = ExtendedNFA(
+        states={"q0"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": {"q0"}}},
+        initial_state="q0",
+        final_states=set(),
+    )
+
+    result = automate.star()
+
+    assert result.accepts_input("")
+    assert not result.accepts_input("a")
