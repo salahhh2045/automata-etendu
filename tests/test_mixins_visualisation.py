@@ -1,0 +1,44 @@
+﻿from automata_extensions.fa import ExtendedDFA, ExtendedNFA, ExtendedGNFA
+
+
+def test_dot_exports_dfa_states_and_transitions():
+    dfa = ExtendedDFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q1"}, "q1": {}},
+        initial_state="q0",
+        final_states={"q1"},
+        allow_partial=True,
+    )
+
+    dot = dfa.dot()
+
+    assert dot.startswith("digraph automaton")
+    assert 'label=q0' in dot
+    assert 'label=a' in dot
+    assert "shape=doublecircle" in dot
+
+
+def test_dot_exports_nfa_epsilon_transition():
+    nfa = ExtendedNFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"": {"q1"}}, "q1": {}},
+        initial_state="q0",
+        final_states={"q1"},
+    )
+
+    assert 'label="ε"' in nfa.dot()
+
+
+def test_dot_exports_gnfa():
+    nfa = ExtendedNFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": {"q1"}}, "q1": {}},
+        initial_state="q0",
+        final_states={"q1"},
+    )
+    gnfa = ExtendedGNFA.from_nfa(nfa)
+
+    assert gnfa.dot().startswith("digraph automaton")
