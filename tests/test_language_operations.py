@@ -127,3 +127,17 @@ def test_language_disjoint():
 
     assert not all_a.language_disjoint(only_empty)
     assert all_a.language_disjoint(empty)
+
+def test_to_regex_preserves_dfa_language():
+    from itertools import product
+
+    from automata.fa.nfa import NFA
+
+    automate = make_exact_ab_dfa()
+    regex = automate.to_regex()
+    regex_automate = NFA.from_regex(regex, input_symbols={"a", "b"})
+
+    for length in range(5):
+        for symbols in product("ab", repeat=length):
+            word = "".join(symbols)
+            assert regex_automate.accepts_input(word) == automate.accepts_input(word)

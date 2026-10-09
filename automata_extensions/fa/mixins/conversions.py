@@ -337,3 +337,60 @@ class ConversionMixin:
             .determinize()
             .minimize()
         )
+
+    def to_regex(self):
+        """Return a regular expression equivalent to this automaton.
+
+        Returns
+        -------
+        str or None
+            Regex string, or None for the empty language.
+
+        Complexity
+        ----------
+        O(|Q|^3) state-elimination operations.
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        from ..gnfa import ExtendedGNFA
+        from ..nfa import ExtendedNFA
+
+        if isinstance(self, GNFA):
+            gnfa = self
+        elif isinstance(self, DFA):
+            nfa = ExtendedNFA(
+                states=set(self.states),
+                input_symbols=set(self.input_symbols),
+                transitions={
+                    state: {
+                        symbol: {target}
+                        for symbol, target in row.items()
+                    }
+                    for state, row in self.transitions.items()
+                },
+                initial_state=self.initial_state,
+                final_states=set(self.final_states),
+            )
+            gnfa = ExtendedGNFA.from_nfa(nfa)
+        elif isinstance(self, NFA):
+            gnfa = ExtendedGNFA.from_nfa(self)
+        else:
+            raise TypeError("to_regex requires a DFA, NFA, or GNFA")
+
+        while True:
+            inner_states = sorted(
+                (
+                    state for state in gnfa.states
+                    if state not in {gnfa.initial_state, gnfa.final_state}
+                ),
+                key=str,
+            )
+            if not inner_states:
+                break
+            gnfa = gnfa.eliminate_state(inner_states[0])
+
+        return gnfa.transitions.get(gnfa.initial_state, {}).get(
+            gnfa.final_state
+        )
