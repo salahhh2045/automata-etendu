@@ -14,8 +14,9 @@ def test_dot_exports_dfa_states_and_transitions():
     dot = dfa.dot()
 
     assert dot.startswith("digraph automaton")
-    assert 'label=q0' in dot
-    assert 'label=a' in dot
+    assert "label=q0" in dot
+    assert "label=q1" in dot
+    assert "label=a" in dot
     assert "shape=doublecircle" in dot
 
 
@@ -42,3 +43,35 @@ def test_dot_exports_gnfa():
     gnfa = ExtendedGNFA.from_nfa(nfa)
 
     assert gnfa.dot().startswith("digraph automaton")
+    assert "label=" in gnfa.dot()
+
+
+def test_svg_returns_svg_document():
+    dfa = ExtendedDFA(
+        states={"q0"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q0"}},
+        initial_state="q0",
+        final_states={"q0"},
+    )
+
+    svg = dfa.svg()
+
+    assert isinstance(svg, str)
+    assert "<svg" in svg
+    assert "q0" in svg
+
+
+def test_pdf_returns_pdf_document():
+    dfa = ExtendedDFA(
+        states={"q0"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q0"}},
+        initial_state="q0",
+        final_states={"q0"},
+    )
+
+    pdf = dfa.pdf()
+
+    assert isinstance(pdf, bytes)
+    assert pdf.startswith(b"%PDF-")

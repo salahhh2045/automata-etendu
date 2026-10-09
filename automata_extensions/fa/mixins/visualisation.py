@@ -1,4 +1,4 @@
-"""Visualisation des automates avec Graphviz."""
+﻿"""Visualisation des automates avec Graphviz."""
 from graphviz import Digraph
 from automata.fa.gnfa import GNFA
 from automata.fa.nfa import NFA
@@ -86,3 +86,23 @@ class VisualisationMixin:
         O(|Q| log |Q| + |E|)
         """
         return self.graph().source
+
+    def svg(self) -> str:
+        """Générer le diagramme au format SVG.
+
+        Returns
+        -------
+        str
+            Document SVG sous forme de texte.
+        """
+        return self.graph().pipe(format="svg").decode("utf-8")
+
+    def pdf(self) -> bytes:
+        """Générer le diagramme au format PDF.
+
+        Returns
+        -------
+        bytes
+            Document PDF sous forme binaire.
+        """
+        return self.graph().pipe(format="pdf")
