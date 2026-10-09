@@ -43,3 +43,43 @@ def test_difference():
     assert not result.accepts_input("")
     assert result.accepts_input("a")
     assert result.accepts_input("aaa")
+
+def make_exact_ab_dfa():
+    return ExtendedDFA(
+        states={"q0", "q1", "q2", "dead"},
+        input_symbols={"a", "b"},
+        transitions={
+            "q0": {"a": "q1", "b": "dead"},
+            "q1": {"a": "dead", "b": "q2"},
+            "q2": {"a": "dead", "b": "dead"},
+            "dead": {"a": "dead", "b": "dead"},
+        },
+        initial_state="q0",
+        final_states={"q2"},
+    )
+
+
+def test_left_quotient():
+    result = make_exact_ab_dfa().left_quotient("a")
+
+    assert result.accepts_input("b")
+    assert not result.accepts_input("")
+    assert not result.accepts_input("a")
+    assert not result.accepts_input("bb")
+
+
+def test_right_quotient():
+    result = make_exact_ab_dfa().right_quotient("b")
+
+    assert result.accepts_input("a")
+    assert not result.accepts_input("")
+    assert not result.accepts_input("b")
+    assert not result.accepts_input("aa")
+
+
+def test_left_quotient_by_empty_word_preserves_language():
+    automate = make_exact_ab_dfa()
+    result = automate.left_quotient("")
+
+    assert result.accepts_input("ab")
+    assert not result.accepts_input("a")

@@ -242,3 +242,74 @@ class ConversionMixin:
     def star(self):
         """Alias for kleene_star()."""
         return self.kleene_star()
+
+    def left_quotient(self, word):
+        """Return the automaton for {x | word + x is in the language}.
+
+        Complexity
+        ----------
+        O(|word| * (|Q| + |E|))
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        from ..nfa import ExtendedNFA
+
+        if isinstance(self, GNFA):
+            raise TypeError("left_quotient is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)):
+            raise TypeError("left_quotient requires a DFA or NFA")
+
+        current = set(self.epsilon_closure({self.initial_state}))
+        for symbol in word:
+            if symbol not in self.input_symbols:
+                raise ValueError(f"symbol {symbol!r} is not in the alphabet")
+            moved = set()
+            for state in current:
+                targets = self.transitions.get(state, {}).get(symbol, ())
+                if isinstance(self, DFA):
+                    if targets is not None:
+                        moved.add(targets)
+                else:
+                    moved.update(targets)
+            current = set(self.epsilon_closure(moved))
+
+        state_map = {state: ("quotient", state) for state in self.states}
+        new_initial = ("left_quotient_initial",)
+        transitions = {mapped: {} for mapped in state_map.values()}
+
+        for source, row in self.transitions.items():
+            for symbol, targets in row.items():
+                if isinstance(self, DFA):
+                    targets = (targets,)
+                transitions[state_map[source]][symbol] = {
+                    state_map[target] for target in targets
+                }
+
+        if current:
+            transitions[new_initial] = {
+                "": {state_map[state] for state in current}
+            }
+        else:
+            transitions[new_initial] = {}
+
+        return ExtendedNFA(
+            states=set(state_map.values()) | {new_initial},
+            input_symbols=set(self.input_symbols),
+            transitions=transitions,
+            initial_state=new_initial,
+            final_states={state_map[state] for state in self.final_states},
+        )
+
+    def right_quotient(self, word):
+        """Return the automaton for {x | x + word is in the language}.
+
+        Complexity
+        ----------
+        O(|word| * (|Q| + |E|))
+        """
+        symbols = tuple(word)
+        return self.reverse().left_quotient(
+            tuple(reversed(symbols))
+        ).reverse()
