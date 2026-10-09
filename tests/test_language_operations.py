@@ -177,3 +177,72 @@ def test_to_regex_returns_none_for_empty_language():
     )
 
     assert automate.to_regex() is None
+
+def test_to_regex_by_arden_preserves_dfa_language():
+    automate = make_exact_ab_dfa()
+    expression = automate.to_regex_by_arden()
+    result = expression.to_dfa({"a", "b"})
+
+    assert result.language_equals(automate)
+
+
+def test_to_regex_by_arden_handles_empty_language():
+    automate = ExtendedDFA(
+        states={"q0"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q0"}},
+        initial_state="q0",
+        final_states=set(),
+    )
+
+    expression = automate.to_regex_by_arden()
+
+    assert not expression.to_dfa({"a"}).accepts_input("a")
+    assert not expression.to_dfa({"a"}).accepts_input("")
+
+
+def test_residual_automaton_preserves_language_and_is_minimal():
+    automate = make_exact_ab_dfa()
+    result = automate.residual_automaton()
+
+    assert result.is_minimal()
+    assert result.language_equals(automate)
+    assert result.accepts_input("ab")
+    assert not result.accepts_input("a")
+
+def test_is_morphism_to_with_renamed_states():
+    source = ExtendedDFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q1"}, "q1": {"a": "q1"}},
+        initial_state="q0",
+        final_states={"q1"},
+    )
+    target = ExtendedDFA(
+        states={"p0", "p1"},
+        input_symbols={"a"},
+        transitions={"p0": {"a": "p1"}, "p1": {"a": "p1"}},
+        initial_state="p0",
+        final_states={"p1"},
+    )
+
+    assert source.is_morphism_to(target, {"q0": "p0", "q1": "p1"})
+
+
+def test_is_morphism_to_allows_state_fusion():
+    source = ExtendedDFA(
+        states={"q0", "q1"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q0"}, "q1": {"a": "q1"}},
+        initial_state="q0",
+        final_states={"q0", "q1"},
+    )
+    target = ExtendedDFA(
+        states={"p"},
+        input_symbols={"a"},
+        transitions={"p": {"a": "p"}},
+        initial_state="p",
+        final_states={"p"},
+    )
+
+    assert source.is_morphism_to(target, {"q0": "p", "q1": "p"})

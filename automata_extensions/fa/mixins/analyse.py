@@ -1288,3 +1288,65 @@ class AnalyseMixin:
         O(|Q1| * |Q2| * |Sigma|)
         """
         return self.product(other, accept="and").is_empty()
+
+    def is_morphism_to(self, other, state_mapping):
+        """Test whether state_mapping preserves an automaton morphism.
+
+        The mapping must preserve the initial state, final-state status,
+        and every transition.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        if isinstance(self, GNFA) or isinstance(other, GNFA):
+            return False
+        if not isinstance(self, (DFA, NFA)) or not isinstance(
+            other, (DFA, NFA)
+        ):
+            return False
+        if set(self.input_symbols) != set(other.input_symbols):
+            return False
+        if set(state_mapping) != set(self.states):
+            return False
+        if not set(state_mapping.values()) <= set(other.states):
+            return False
+        if state_mapping[self.initial_state] != other.initial_state:
+            return False
+
+        for state in self.states:
+            if (state in self.final_states) != (
+                state_mapping[state] in other.final_states
+            ):
+                return False
+
+            for symbol, targets in self.transitions.get(state, {}).items():
+                if isinstance(self, DFA):
+                    targets = {targets}
+                else:
+                    targets = set(targets)
+
+                target_row = other.transitions.get(state_mapping[state], {})
+                if symbol not in target_row:
+                    return False
+
+                target_targets = target_row[symbol]
+                if isinstance(other, DFA):
+                    target_targets = {target_targets}
+                else:
+                    target_targets = set(target_targets)
+
+                if not {state_mapping[target] for target in targets} <= target_targets:
+                    return False
+
+        return True
+
+    def syntactic_monoid(self):
+        """Construct the syntactic monoid of this regular language."""
+        from ..algebra import SyntacticMonoid
+
+        return SyntacticMonoid(self)

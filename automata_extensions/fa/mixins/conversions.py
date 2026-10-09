@@ -394,3 +394,111 @@ class ConversionMixin:
         return gnfa.transitions.get(gnfa.initial_state, {}).get(
             gnfa.final_state
         )
+
+    def to_regex_by_arden(self):
+        """Solve the automaton equations with Arden's lemma.
+
+        Returns
+        -------
+        Regex
+            Immutable regular-expression AST.
+
+        Complexity
+        ----------
+        O(|Q|^3) equation substitutions, excluding regex growth.
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        from automata_extensions.regex import EMPTY, EPSILON, Symbol, concat, star, union
+
+        if isinstance(self, GNFA):
+            raise TypeError("to_regex_by_arden is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)):
+            raise TypeError("to_regex_by_arden requires a DFA or NFA")
+
+        automate = self.determinize()
+        states = sorted(automate.states, key=str)
+        coefficients = {
+            source: {target: EMPTY for target in states}
+            for source in states
+        }
+        constants = {
+            state: EPSILON if state in automate.final_states else EMPTY
+            for state in states
+        }
+
+        for source, row in automate.transitions.items():
+            for symbol, target in row.items():
+                coefficients[source][target] = union(
+                    coefficients[source][target],
+                    Symbol(symbol),
+                )
+
+        initial = automate.initial_state
+        active_states = list(states)
+
+        for eliminated in states:
+            if eliminated == initial:
+                continue
+
+            loop_star = star(coefficients[eliminated][eliminated])
+            eliminated_constant = constants[eliminated]
+
+            for source in active_states:
+                if source == eliminated:
+                    continue
+
+                incoming = coefficients[source][eliminated]
+                if incoming == EMPTY:
+                    continue
+
+                constants[source] = union(
+                    constants[source],
+                    concat(incoming, loop_star, eliminated_constant),
+                )
+
+                for target in active_states:
+                    if target == eliminated:
+                        continue
+                    coefficients[source][target] = union(
+                        coefficients[source][target],
+                        concat(
+                            incoming,
+                            loop_star,
+                            coefficients[eliminated][target],
+                        ),
+                    )
+
+            active_states.remove(eliminated)
+
+        return concat(
+            star(coefficients[initial][initial]),
+            constants[initial],
+        )
+
+    def to_regex_arden(self):
+        """Alias for to_regex_by_arden()."""
+        return self.to_regex_by_arden()
+
+    def residual_automaton(self):
+        """Return a minimal DFA representing the language residuals.
+
+        Each state of the minimal DFA corresponds to a distinct left
+        quotient of the language.
+
+        Complexity
+        ----------
+        Dominated by determinization and DFA minimization.
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        if isinstance(self, GNFA):
+            raise TypeError("residual_automaton is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)):
+            raise TypeError("residual_automaton requires a DFA or NFA")
+
+        return self.determinize().trim().minimize()
