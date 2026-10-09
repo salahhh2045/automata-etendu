@@ -1252,3 +1252,30 @@ class AnalyseMixin:
             initial_state=self.initial_state,
             final_state=self.final_state,
         )
+
+    def intersection(self, other):
+        """Return the intersection of two DFA languages.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|)
+        """
+        return self.product(other, accept="and")
+
+    def union(self, other):
+        """Return the union of two DFA languages.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|)
+        """
+        return self.product(other, accept="or")
+
+    def difference(self, other):
+        """Return the difference of two DFA languages.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|)
+        """
+        return self.product(other, accept="diff")
