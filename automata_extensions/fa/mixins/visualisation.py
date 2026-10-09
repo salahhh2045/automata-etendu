@@ -106,3 +106,119 @@ class VisualisationMixin:
             Document PDF sous forme binaire.
         """
         return self.graph().pipe(format="pdf")
+    def tikz(self) -> str:
+        """Générer un extrait TikZ de l'automate.
+
+        Le document LaTeX doit charger automata et positioning.
+
+        Returns
+        -------
+        str
+            Code LaTeX contenant un environnement tikzpicture.
+        """
+        def escape_text(value: str) -> str:
+            replacements = {
+                "\\": r"\textbackslash{}",
+                "&": r"\&",
+                "%": r"\%",
+                "$": r"\$",
+                "#": r"\#",
+                "_": r"\_",
+                "{": r"\{",
+                "}": r"\}",
+                "~": r"\textasciitilde{}",
+                "^": r"\textasciicircum{}",
+            }
+            return "".join(replacements.get(char, char) for char in value)
+
+        ordered_states = sorted(self.states, key=str)
+        node_ids = {
+            state: f"n{index}"
+            for index, state in enumerate(ordered_states)
+        }
+
+        if isinstance(self, GNFA):
+            final_states = {self.final_state}
+        else:
+            final_states = self.final_states
+
+        edges = {}
+
+        def add_edge(source, target, label):
+            edges.setdefault((source, target), []).append(label)
+
+        if isinstance(self, GNFA):
+            for source, row in self.transitions.items():
+                for target, regex in row.items():
+                    if regex is not None:
+                        label = (
+                            r"\(\varepsilon\)"
+                            if regex == ""
+                            else r"\texttt{" + escape_text(str(regex)) + "}"
+                        )
+                        add_edge(source, target, label)
+        elif isinstance(self, NFA):
+            for source, row in self.transitions.items():
+                for symbol, targets in row.items():
+                    label = (
+                        r"\(\varepsilon\)"
+                        if symbol == ""
+                        else r"\texttt{" + escape_text(str(symbol)) + "}"
+                    )
+                    for target in targets:
+                        add_edge(source, target, label)
+        else:
+            for source, row in self.transitions.items():
+                for symbol, target in row.items():
+                    label = r"\texttt{" + escape_text(str(symbol)) + "}"
+                    add_edge(source, target, label)
+
+        lines = [
+            "% Requires \\usetikzlibrary{automata,positioning} in the preamble.",
+            r"\begin{tikzpicture}[>=stealth,shorten >=1pt,node distance=2.5cm,on grid,auto]",
+        ]
+
+        for index, state in enumerate(ordered_states):
+            options = ["state"]
+            if state == self.initial_state:
+                options.append("initial")
+            if state in final_states:
+                options.append("accepting")
+            if index > 0:
+                previous = ordered_states[index - 1]
+                options.append(f"right=of {node_ids[previous]}")
+
+            label = r"\texttt{" + escape_text(str(state)) + "}"
+            lines.append(
+                f"  \\node[{', '.join(options)}] "
+                f"({node_ids[state]}) {{{label}}};"
+            )
+
+        state_order = {
+            state: index
+            for index, state in enumerate(ordered_states)
+        }
+
+        for (source, target), labels in sorted(
+            edges.items(),
+            key=lambda item: (
+                state_order[item[0][0]],
+                state_order[item[0][1]],
+            ),
+        ):
+            label = ", ".join(sorted(set(labels)))
+            if source == target:
+                lines.append(
+                    f"  \\path[->] ({node_ids[source]}) "
+                    f"edge[loop above] node {{{label}}} "
+                    f"({node_ids[target]});"
+                )
+            else:
+                lines.append(
+                    f"  \\path[->] ({node_ids[source]}) "
+                    f"edge node[midway] {{{label}}} "
+                    f"({node_ids[target]});"
+                )
+
+        lines.append(r"\end{tikzpicture}")
+        return "\n".join(lines)
