@@ -1279,3 +1279,12 @@ class AnalyseMixin:
         O(|Q1| * |Q2| * |Sigma|)
         """
         return self.product(other, accept="diff")
+
+    def language_disjoint(self, other):
+        """Test whether two DFA languages have an empty intersection.
+
+        Complexity
+        ----------
+        O(|Q1| * |Q2| * |Sigma|)
+        """
+        return self.product(other, accept="and").is_empty()

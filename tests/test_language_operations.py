@@ -114,3 +114,16 @@ def test_brzozowski_minimize_nfa():
     assert result.accepts_input("a")
     assert result.accepts_input("ba")
     assert not result.accepts_input("ab")
+
+def test_language_disjoint():
+    all_a, only_empty = make_automata()
+    empty = ExtendedDFA(
+        states={"dead"},
+        input_symbols={"a"},
+        transitions={"dead": {"a": "dead"}},
+        initial_state="dead",
+        final_states=set(),
+    )
+
+    assert not all_a.language_disjoint(only_empty)
+    assert all_a.language_disjoint(empty)
