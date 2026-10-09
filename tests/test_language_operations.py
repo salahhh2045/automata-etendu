@@ -141,3 +141,39 @@ def test_to_regex_preserves_dfa_language():
         for symbols in product("ab", repeat=length):
             word = "".join(symbols)
             assert regex_automate.accepts_input(word) == automate.accepts_input(word)
+
+def test_to_regex_preserves_nfa_language():
+    from itertools import product
+
+    from automata.fa.nfa import NFA
+    from automata_extensions.fa import ExtendedNFA
+
+    automate = ExtendedNFA(
+        states={"q0", "q1"},
+        input_symbols={"a", "b"},
+        transitions={
+            "q0": {"a": {"q0", "q1"}, "b": {"q0"}},
+            "q1": {},
+        },
+        initial_state="q0",
+        final_states={"q1"},
+    )
+    regex = automate.to_regex()
+    regex_automate = NFA.from_regex(regex, input_symbols={"a", "b"})
+
+    for length in range(5):
+        for symbols in product("ab", repeat=length):
+            word = "".join(symbols)
+            assert regex_automate.accepts_input(word) == automate.accepts_input(word)
+
+
+def test_to_regex_returns_none_for_empty_language():
+    automate = ExtendedDFA(
+        states={"q0"},
+        input_symbols={"a"},
+        transitions={"q0": {"a": "q0"}},
+        initial_state="q0",
+        final_states=set(),
+    )
+
+    assert automate.to_regex() is None
