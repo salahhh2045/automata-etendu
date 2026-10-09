@@ -10,7 +10,7 @@ Les principes retenus sont la lisibilité des algorithmes, l’immutabilité des
 
 La branche auditée est `main`, à partir du commit `c09d239` (« Complete grammar, regex, and algebra extensions »). Elle comprend les analyses d’automates, les relations et opérations de langages, les conversions, les exports graphiques, les grammaires régulières, les expressions régulières et le monoïde syntaxique.
 
-À cette révision, la suite comportait 116 tests. L’audit a ajouté la construction de Thompson Regex → NFA, une vérification complète de l’isomorphisme des DFA incluant les états inaccessibles, des tests associés, une documentation développée et une intégration continue. La validation locale de ces changements a réussi : 121 tests passent sous Python 3.12 avec Graphviz 2.43.0; le premier résultat du workflow GitHub est à vérifier après publication.
+À cette révision, la suite comportait 116 tests. L’audit a ajouté la construction de Thompson Regex → NFA, une vérification complète de l’isomorphisme des DFA incluant les états inaccessibles, des tests associés, une documentation développée et une intégration continue. La validation locale de ces changements a réussi : 121 tests passent sous Python 3.12 avec Graphviz 2.43.0; le workflow GitHub Actions passe également sur Python 3.10 et 3.12, avec tests et démo réussis.
 
 ## 3. Décisions de conception
 
