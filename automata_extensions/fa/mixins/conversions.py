@@ -1,4 +1,4 @@
-"""Conversions (regex, grammaire, NFA, DFA, ...).."""
+﻿"""Conversions (regex, grammaire, NFA, DFA, ...).."""
 
 
 class ConversionMixin:
@@ -319,7 +319,7 @@ class ConversionMixin:
 
         Complexity
         ----------
-        O(2^|Q|) in the worst case.
+        Dominated by two subset constructions and DFA minimization.
         """
         from automata.fa.dfa import DFA
         from automata.fa.gnfa import GNFA
@@ -335,4 +335,5 @@ class ConversionMixin:
             .determinize()
             .reverse()
             .determinize()
+            .minimize()
         )
