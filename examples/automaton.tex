@@ -1,0 +1,8 @@
+% Requires \usetikzlibrary{automata,positioning} in the preamble.
+\begin{tikzpicture}[>=stealth,shorten >=1pt,node distance=2.5cm,on grid,auto]
+  \node[state, initial] (n0) {\texttt{q0}};
+  \node[state, accepting, right=of n0] (n1) {\texttt{q1}};
+  \path[->] (n0) edge[loop above] node {\texttt{b}} (n0);
+  \path[->] (n0) edge node[midway] {\texttt{a}} (n1);
+  \path[->] (n1) edge[loop above] node {\texttt{a}, \texttt{b}} (n1);
+\end{tikzpicture}

@@ -1,0 +1,11 @@
+digraph automaton {
+	rankdir=LR
+	__initial__ [label="" shape=point]
+	__initial__ -> state_0
+	state_0 [label=q0 shape=circle]
+	state_1 [label=q1 shape=doublecircle]
+	state_0 -> state_1 [label=a]
+	state_0 -> state_0 [label=b]
+	state_1 -> state_1 [label=a]
+	state_1 -> state_1 [label=b]
+}
