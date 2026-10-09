@@ -57,5 +57,10 @@ class GrammaireMixin:
         )
 
     def to_grammar(self):
-        """Alias for to_regular_grammar()."""
+        """Alias for to_regular_grammar().
+
+        Complexity
+        ----------
+        O(|Q| + |E|).
+        """
         return self.to_regular_grammar()

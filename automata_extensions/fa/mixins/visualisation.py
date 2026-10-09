@@ -94,6 +94,11 @@ class VisualisationMixin:
         -------
         str
             Document SVG sous forme de texte.
+
+        Complexity
+        ----------
+        Placement et rendu délégués à Graphviz; la construction du graphe
+        interne coûte O(|Q| log |Q| + |E|).
         """
         return self.graph().pipe(format="svg").decode("utf-8")
 
@@ -104,8 +109,14 @@ class VisualisationMixin:
         -------
         bytes
             Document PDF sous forme binaire.
+
+        Complexity
+        ----------
+        Placement et rendu délégués à Graphviz; la construction du graphe
+        interne coûte O(|Q| log |Q| + |E|).
         """
         return self.graph().pipe(format="pdf")
+
     def tikz(self) -> str:
         """Générer un extrait TikZ de l'automate.
 
@@ -115,6 +126,10 @@ class VisualisationMixin:
         -------
         str
             Code LaTeX contenant un environnement tikzpicture.
+
+        Complexity
+        ----------
+        O(|Q| log |Q| + |E| log |E|) à cause du tri des états et des arêtes.
         """
         def escape_text(value: str) -> str:
             replacements = {

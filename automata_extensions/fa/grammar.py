@@ -12,7 +12,12 @@ class ParseTreeNode:
     terminal: bool = False
 
     def yield_word(self) -> str:
-        """Return the word spelled by the tree's terminal leaves."""
+        """Return the word spelled by the tree's terminal leaves.
+
+        Complexity
+        ----------
+        O(number of nodes in the derivation tree).
+        """
         if self.terminal:
             return self.label
         return "".join(child.yield_word() for child in self.children)
@@ -27,6 +32,12 @@ class RegularGrammar:
     start_symbol: str
 
     def __post_init__(self):
+        """Validate the grammar and freeze its sets and productions.
+
+        Complexity
+        ----------
+        O(|N| + |T| + |P|), where |P| is the number of productions.
+        """
         nonterminals = frozenset(self.nonterminals)
         terminals = frozenset(self.terminals)
 
@@ -66,35 +77,41 @@ class RegularGrammar:
         )
 
     def derivation_tree(self, word):
-        """Build a leftmost derivation tree, or return None if rejected."""
+        """Build a leftmost derivation tree, or return None if rejected.
+
+        The breadth-first search visits each (nonterminal, input position)
+        configuration at most once.
+
+        Complexity
+        ----------
+        O(|N| * (|w| + 1) * P), where P is the maximum number of rules
+        for a nonterminal.
+        """
         from collections import deque
 
         symbols = tuple(word)
-        queue = deque([(self.start_symbol, 0, ())])
-        visited = set()
-        successful_path = None
+        start = (self.start_symbol, 0)
+        queue = deque([start])
+        visited = {start}
+        predecessor = {}
+        successful_step = None
 
         while queue:
-            nonterminal, position, path = queue.popleft()
-            configuration = (nonterminal, position)
-            if configuration in visited:
-                continue
-            visited.add(configuration)
+            configuration = queue.popleft()
+            nonterminal, position = configuration
 
             rules = sorted(self.productions[nonterminal], key=repr)
             for rule in rules:
-                next_path = path + ((nonterminal, rule),)
-
                 if not rule:
                     if position == len(symbols):
-                        successful_path = next_path
+                        successful_step = (configuration, rule)
                         break
                 elif len(rule) == 1:
                     if (
                         position + 1 == len(symbols)
                         and symbols[position] == rule[0]
                     ):
-                        successful_path = next_path
+                        successful_step = (configuration, rule)
                         break
                 else:
                     terminal, target = rule
@@ -102,15 +119,29 @@ class RegularGrammar:
                         position < len(symbols)
                         and symbols[position] == terminal
                     ):
-                        queue.append(
-                            (target, position + 1, next_path)
-                        )
+                        next_configuration = (target, position + 1)
+                        if next_configuration not in visited:
+                            visited.add(next_configuration)
+                            predecessor[next_configuration] = (
+                                configuration,
+                                nonterminal,
+                                rule,
+                            )
+                            queue.append(next_configuration)
 
-            if successful_path is not None:
+            if successful_step is not None:
                 break
 
-        if successful_path is None:
+        if successful_step is None:
             return None
+
+        configuration, final_rule = successful_step
+        successful_path = [(configuration[0], final_rule)]
+        while configuration != start:
+            previous, nonterminal, rule = predecessor[configuration]
+            successful_path.append((nonterminal, rule))
+            configuration = previous
+        successful_path.reverse()
 
         tree = None
         for nonterminal, rule in reversed(successful_path):
@@ -129,10 +160,22 @@ class RegularGrammar:
         return tree
 
     def parse(self, word) -> bool:
-        """Return whether this grammar generates word."""
+        """Return whether this grammar generates ``word``.
+
+        Complexity
+        ----------
+        O(|N| * (|w| + 1) * P), where P is the maximum rules per
+        nonterminal.
+        """
         return self.derivation_tree(word) is not None
+
     def to_nfa(self):
-        """Convert this right-linear grammar to an ExtendedNFA."""
+        """Convert this right-linear grammar to an ExtendedNFA.
+
+        Complexity
+        ----------
+        O(|N| + |P|), where |P| is the number of productions.
+        """
         from .nfa import ExtendedNFA
 
         terminal_final = ("grammar_terminal_final",)

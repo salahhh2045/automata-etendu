@@ -240,7 +240,12 @@ class ConversionMixin:
         )
 
     def star(self):
-        """Alias for kleene_star()."""
+        """Alias for kleene_star().
+
+        Complexity
+        ----------
+        O(|Q| + |E|).
+        """
         return self.kleene_star()
 
     def left_quotient(self, word):
@@ -479,7 +484,12 @@ class ConversionMixin:
         )
 
     def to_regex_arden(self):
-        """Alias for to_regex_by_arden()."""
+        """Alias for to_regex_by_arden().
+
+        Complexity
+        ----------
+        O(|Q|^3) equation substitutions, excluding regex growth.
+        """
         return self.to_regex_by_arden()
 
     def residual_automaton(self):

@@ -14,6 +14,13 @@ class SyntacticMonoid:
     )
 
     def __init__(self, automaton):
+        """Build the transition transformations of the minimal DFA.
+
+        Complexity
+        ----------
+        O(M * |Sigma| * |Q|), where M is the number of generated
+        transformations; M may be as large as |Q|^|Q|.
+        """
         from automata.fa.dfa import DFA
         from automata.fa.gnfa import GNFA
         from automata.fa.nfa import NFA
@@ -61,13 +68,23 @@ class SyntacticMonoid:
         return tuple(second[state] for state in first)
 
     def multiply(self, first, second):
-        """Multiply two elements using concatenation order of their words."""
+        """Multiply two elements using concatenation order of their words.
+
+        Complexity
+        ----------
+        O(|Q|) for transformations represented as state-index tuples.
+        """
         if first not in self.elements or second not in self.elements:
             raise ValueError("both transformations must belong to this monoid")
         return self._compose(first, second)
 
     def word_transformation(self, word):
-        """Return the monoid element induced by word."""
+        """Return the monoid element induced by word.
+
+        Complexity
+        ----------
+        O(|word| * |Q|).
+        """
         result = self.identity
         for symbol in word:
             if symbol not in self.generators:
@@ -76,9 +93,21 @@ class SyntacticMonoid:
         return result
 
     def __contains__(self, transformation):
+        """Return whether ``transformation`` belongs to the monoid.
+
+        Complexity
+        ----------
+        O(1) average-time membership in the backing frozenset.
+        """
         return transformation in self.elements
 
     def __len__(self):
+        """Return the number of transformations in the monoid.
+
+        Complexity
+        ----------
+        O(1).
+        """
         return len(self.elements)
 
 

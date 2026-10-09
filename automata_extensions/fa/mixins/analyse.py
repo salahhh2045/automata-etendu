@@ -852,44 +852,121 @@ class AnalyseMixin:
         """
         Test whether two DFAs are isomorphic (equal up to renaming).
 
-        Both automata are explored in parallel (BFS) from their initial
-        states, building a one-to-one correspondence between states.
-        Only the accessible parts are compared.
+        The bijection preserves the initial state, final-state status,
+        alphabet-labeled transitions, and inaccessible states. Candidate
+        states are pruned by their local transition and in-degree profiles.
 
         Complexity
         ----------
-        O(|Q| * |Sigma|)
+        O(|Q|! * |Q| * |Sigma|) in the worst case; local signatures prune
+        most candidate mappings in typical automata.
         """
-        from collections import deque
-
         if isinstance(self, (NFA, GNFA)) or isinstance(other, (NFA, GNFA)):
             raise NotImplementedError("is_isomorphic requires two DFAs")
         if set(self.input_symbols) != set(other.input_symbols):
             raise ValueError("is_isomorphic requires the same alphabet")
-        mapping = {self.initial_state: other.initial_state}
-        used = {other.initial_state}
-        queue = deque([self.initial_state])
-        while queue:
-            p = queue.popleft()
-            q = mapping[p]
-            if (p in self.final_states) != (q in other.final_states):
+        if len(self.states) != len(other.states):
+            return False
+
+        symbols = tuple(sorted(self.input_symbols, key=str))
+
+        def signatures(automaton):
+            incoming = {state: {symbol: 0 for symbol in symbols}
+                        for state in automaton.states}
+            for row in automaton.transitions.values():
+                for symbol, target in row.items():
+                    incoming[target][symbol] += 1
+            return {
+                state: (
+                    state in automaton.final_states,
+                    frozenset(automaton.transitions.get(state, {})),
+                    tuple(incoming[state][symbol] for symbol in symbols),
+                )
+                for state in automaton.states
+            }
+
+        left_signatures = signatures(self)
+        right_signatures = signatures(other)
+        candidates = {
+            state: tuple(
+                target
+                for target in other.states
+                if left_signatures[state] == right_signatures[target]
+            )
+            for state in self.states
+        }
+        if any(not options for options in candidates.values()):
+            return False
+
+        def compatible(source, target, mapping, inverse):
+            if left_signatures[source] != right_signatures[target]:
                 return False
-            row_p = self.transitions.get(p, {})
-            row_q = other.transitions.get(q, {})
-            if set(row_p) != set(row_q):
-                return False
-            for s in row_p:
-                next_p, next_q = row_p[s], row_q[s]
-                if next_p in mapping:
-                    if mapping[next_p] != next_q:
-                        return False
-                else:
-                    if next_q in used:
-                        return False
-                    mapping[next_p] = next_q
-                    used.add(next_q)
-                    queue.append(next_p)
-        return True
+
+            source_row = self.transitions.get(source, {})
+            target_row = other.transitions.get(target, {})
+            for symbol, next_source in source_row.items():
+                next_target = target_row[symbol]
+                if (
+                    next_source in mapping
+                    and mapping[next_source] != next_target
+                ):
+                    return False
+                if (
+                    next_target in inverse
+                    and inverse[next_target] != next_source
+                ):
+                    return False
+
+            for mapped_source, mapped_target in mapping.items():
+                mapped_source_row = self.transitions.get(mapped_source, {})
+                mapped_target_row = other.transitions.get(mapped_target, {})
+                for symbol in symbols:
+                    if mapped_source_row.get(symbol) == source:
+                        if mapped_target_row.get(symbol) != target:
+                            return False
+                    if source_row.get(symbol) == mapped_source:
+                        if target_row.get(symbol) != mapped_target:
+                            return False
+            return True
+
+        def search(mapping, inverse):
+            if len(mapping) == len(self.states):
+                return True
+
+            remaining = [state for state in self.states if state not in mapping]
+            source = min(
+                remaining,
+                key=lambda state: sum(
+                    target not in inverse
+                    and compatible(state, target, mapping, inverse)
+                    for target in candidates[state]
+                ),
+            )
+            for target in candidates[source]:
+                if target in inverse or not compatible(
+                    source, target, mapping, inverse
+                ):
+                    continue
+                mapping[source] = target
+                inverse[target] = source
+                if search(mapping, inverse):
+                    return True
+                del mapping[source]
+                del inverse[target]
+            return False
+
+        initial_mapping = {self.initial_state: other.initial_state}
+        if not compatible(
+            self.initial_state,
+            other.initial_state,
+            initial_mapping,
+            {other.initial_state: self.initial_state},
+        ):
+            return False
+        return search(
+            initial_mapping,
+            {other.initial_state: self.initial_state},
+        )
 
     def _require_dfa(self, name):
         """Raise NotImplementedError if self is not a DFA."""
@@ -1346,7 +1423,13 @@ class AnalyseMixin:
         return True
 
     def syntactic_monoid(self):
-        """Construct the syntactic monoid of this regular language."""
+        """Construct the syntactic monoid of this regular language.
+
+        Complexity
+        ----------
+        O(M * |Sigma| * |Q|), where M is the number of generated
+        transformations (up to |Q|^|Q|).
+        """
         from ..algebra import SyntacticMonoid
 
         return SyntacticMonoid(self)
