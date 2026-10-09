@@ -139,3 +139,56 @@ class ConversionMixin:
             initial_state=self.initial_state,
             final_states=finals,
         )
+
+    def concatenate(self, other):
+        """Return an NFA recognizing the concatenation of two languages.
+
+        Complexity
+        ----------
+        O(|Q1| + |Q2| + |E1| + |E2|)
+        """
+        from automata.fa.dfa import DFA
+        from automata.fa.gnfa import GNFA
+        from automata.fa.nfa import NFA
+
+        from ..nfa import ExtendedNFA
+
+        if isinstance(self, GNFA) or isinstance(other, GNFA):
+            raise TypeError("concatenate is not defined for GNFA")
+        if not isinstance(self, (DFA, NFA)) or not isinstance(
+            other, (DFA, NFA)
+        ):
+            raise TypeError("concatenate requires a DFA or NFA")
+
+        left_map = {state: ("left", state) for state in self.states}
+        right_map = {state: ("right", state) for state in other.states}
+        transitions = {
+            mapped_state: {}
+            for mapped_state in (*left_map.values(), *right_map.values())
+        }
+
+        def copy_transitions(automaton, state_map):
+            is_dfa = isinstance(automaton, DFA)
+            for source, row in automaton.transitions.items():
+                for symbol, targets in row.items():
+                    if is_dfa:
+                        targets = (targets,)
+                    transitions[state_map[source]].setdefault(
+                        symbol, set()
+                    ).update(state_map[target] for target in targets)
+
+        copy_transitions(self, left_map)
+        copy_transitions(other, right_map)
+
+        for final_state in self.final_states:
+            transitions[left_map[final_state]].setdefault("", set()).add(
+                right_map[other.initial_state]
+            )
+
+        return ExtendedNFA(
+            states=set(left_map.values()) | set(right_map.values()),
+            input_symbols=set(self.input_symbols) | set(other.input_symbols),
+            transitions=transitions,
+            initial_state=left_map[self.initial_state],
+            final_states={right_map[state] for state in other.final_states},
+        )
