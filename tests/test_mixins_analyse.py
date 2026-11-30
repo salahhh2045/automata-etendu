@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from automata_extensions.fa import ExtendedDFA, ExtendedNFA
 
 
@@ -833,81 +833,18 @@ def test_is_universal_empty_and_partial():
     assert not partial.is_universal()
 
 
-def _nfa_with_epsilon():
-    from automata_extensions.fa import ExtendedNFA
-
-    return ExtendedNFA(
-        states={"q0", "q1", "q2", "q3"},
-        input_symbols={"a", "b"},
-        transitions={
-            "q0": {"": {"q1"}},
-            "q1": {"a": {"q2"}, "": {"q3"}},
-            "q2": {"b": {"q1"}},
-            "q3": {},
-        },
-        initial_state="q0",
-        final_states={"q3"},
-    )
+def test_epsilon_closure_single_state_and_collection():
+    nfa = _eps_nfa()
+    assert nfa.epsilon_closure("q0") == nfa.epsilon_closure({"q0"})
+    assert nfa.epsilon_closure("q0") == {"q0", "q1"}
 
 
-def test_remove_epsilon_transitions():
-    nfa = _nfa_with_epsilon()
-    clean = nfa.remove_epsilon_transitions()
-    assert all("" not in row for row in clean.transitions.values())
-    words = ["", "a", "b", "ab", "aba", "abab", "ba", "aa"]
-    for w in words:
-        assert nfa.accepts_input(w) == clean.accepts_input(w)
-    assert len(nfa.states) == 4  # original untouched
+def test_finiteness_of_generalized_edge():
+    from automata_extensions.fa import ExtendedGNFA
 
-
-def test_remove_epsilon_initial_becomes_final():
-    clean = _nfa_with_epsilon().remove_epsilon_transitions()
-    assert "q0" in clean.final_states
-    assert clean.accepts_input("")
-
-
-def test_remove_epsilon_dfa_returns_self():
-    d = _minimal_ends_in_a()
-    assert d.remove_epsilon_transitions() is d
-
-
-def test_is_universal():
-    from automata_extensions.fa import ExtendedNFA
-
-    everything = ExtendedDFA(
-        states={"q0"},
-        input_symbols={"a", "b"},
-        transitions={"q0": {"a": "q0", "b": "q0"}},
-        initial_state="q0",
-        final_states={"q0"},
-    )
-    assert everything.is_universal()
-    assert not _minimal_ends_in_a().is_universal()
-    nfa_all = ExtendedNFA(
-        states={"q0"},
-        input_symbols={"a", "b"},
-        transitions={"q0": {"a": {"q0"}, "b": {"q0"}}},
-        initial_state="q0",
-        final_states={"q0"},
-    )
-    assert nfa_all.is_universal()
-
-
-def test_is_universal_empty_and_partial():
-    empty = ExtendedDFA(
-        states={"q0"},
-        input_symbols={"a"},
-        transitions={"q0": {"a": "q0"}},
-        initial_state="q0",
-        final_states=set(),
-    )
-    assert not empty.is_universal()
-    partial = ExtendedDFA(
-        states={"q0"},
-        input_symbols={"a", "b"},
-        transitions={"q0": {"a": "q0"}},
-        initial_state="q0",
-        final_states={"q0"},
-        allow_partial=True,
-    )
-    assert not partial.is_universal()
+    for label, finite in [("a*", False), ("a", True), ("", True), (None, True)]:
+        gnfa = ExtendedGNFA(
+            states={0, 1}, input_symbols={"a"},
+            transitions={0: {1: label}}, initial_state=0, final_state=1,
+        )
+        assert gnfa.is_finite() is finite

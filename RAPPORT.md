@@ -8,9 +8,9 @@ Les principes retenus sont la lisibilité des algorithmes, l’immutabilité des
 
 ## 2. État du dépôt
 
-La branche auditée est `main`, à partir du commit `c09d239` (« Complete grammar, regex, and algebra extensions »). Elle comprend les analyses d’automates, les relations et opérations de langages, les conversions, les exports graphiques, les grammaires régulières, les expressions régulières et le monoïde syntaxique.
+Le rapport d’origine indiquait la branche `main` et le commit `c09d239` (« Complete grammar, regex, and algebra extensions »). Elle comprend les analyses d’automates, les relations et opérations de langages, les conversions, les exports graphiques, les grammaires régulières, les expressions régulières et le monoïde syntaxique.
 
-À cette révision, la suite comportait 116 tests. L’audit a ajouté la construction de Thompson Regex → NFA, une vérification complète de l’isomorphisme des DFA incluant les états inaccessibles, des tests associés, une documentation développée et une intégration continue. La validation locale de ces changements a réussi : 121 tests passent sous Python 3.12 avec Graphviz 2.43.0; le workflow GitHub Actions passe également sur Python 3.10 et 3.12, avec tests et démo réussis.
+Le bilan précédent faisait état de 121 tests réussis. La version fournie ici déduplique le module de tests, accepte un état isolé dans la fermeture ε et traite les étiquettes rationnelles dans le calcul de finitude d’un GNFA. Le DFA résiduel conserve explicitement le quotient vide lorsqu’il est accessible. Deux tests de régression accompagnent ces changements. La validation de cette révision se fait avec `python -m pytest` puis `python -m examples.presentation`. Le workflow définit les exécutions sous Python 3.10 et 3.12.
 
 ## 3. Décisions de conception
 
@@ -80,7 +80,7 @@ ExtendedDFA / ExtendedNFA
 
 ## 6. Couverture des objectifs numérotés
 
-Les 62 objectifs pédagogiques de la section 4.1 sont couverts par les méthodes correspondantes : parcours, accessibilité, cycles, langages vides/finis, traces, prédécesseurs, sous-automates, complétion, produits et relations, préfixes, Myhill–Nerode, minimisation, ε-fermetures, déterminisation, renversement, universalité, élimination GNFA, exports, opérations de langages, quotients, dérivées, Brzozowski, conversions regex/automate/grammaire, arbres, Arden, résiduels, morphismes et monoïde syntaxique.
+La table [Objectifs](docs/Objectifs.md) relie chacun des 62 objectifs de la section 4.1 à une méthode et à une démonstration. Les domaines traités sont les suivants : parcours, accessibilité, cycles, langages vides/finis, traces, prédécesseurs, sous-automates, complétion, produits et relations, préfixes, Myhill–Nerode, minimisation, ε-fermetures, déterminisation, renversement, universalité, élimination GNFA, exports, opérations de langages, quotients, dérivées, Brzozowski, conversions regex/automate/grammaire, arbres, Arden, résiduels, morphismes et monoïde syntaxique.
 
 La conversion Regex → NFA a été ajoutée dans le cadre de cet audit. Le rapport vérifie les objectifs du cahier des charges détaillé; il ne présente pas comme implémentées toutes les idées plus larges de la section 2.3.
 

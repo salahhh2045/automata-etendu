@@ -1,4 +1,4 @@
-﻿"""Conversions (regex, grammaire, NFA, DFA, ...).."""
+"""Conversions (regex, grammaire, NFA, DFA, ...).."""
 
 
 class ConversionMixin:
@@ -31,7 +31,7 @@ class ConversionMixin:
             raise NotImplementedError("determinize is not defined for GNFA")
         symbols = sorted(self.input_symbols)
         finals_nfa = set(self.final_states)
-        start = frozenset(self.epsilon_closure(frozenset({self.initial_state})))
+        start = self.epsilon_closure({self.initial_state})
         states = {start}
         transitions = {}
         queue = deque([start])
@@ -42,7 +42,7 @@ class ConversionMixin:
                 moved = set()
                 for q in current:
                     moved |= set(self.transitions.get(q, {}).get(a, ()))
-                target = frozenset(self.epsilon_closure(frozenset(moved)))
+                target = self.epsilon_closure(moved)
                 row[a] = target
                 if target not in states:
                     states.add(target)
@@ -117,7 +117,7 @@ class ConversionMixin:
                 "remove_epsilon_transitions is not defined for GNFA"
             )
         closure = {
-            q: frozenset(self.epsilon_closure(frozenset({q})))
+            q: self.epsilon_closure({q})
             for q in self.states
         }
         transitions = {}
@@ -511,4 +511,4 @@ class ConversionMixin:
         if not isinstance(self, (DFA, NFA)):
             raise TypeError("residual_automaton requires a DFA or NFA")
 
-        return self.determinize().trim().minimize()
+        return self.determinize().complete().minimize()

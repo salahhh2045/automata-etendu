@@ -40,3 +40,6 @@ jobs:
 
       - name: Run demo without modifying tracked examples
         run: python -m examples.demo --output-dir "$RUNNER_TEMP/automata-demo"
+
+      - name: Run the examples from the manual
+        run: python -m examples.presentation

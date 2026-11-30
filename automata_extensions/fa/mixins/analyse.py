@@ -1,4 +1,4 @@
-﻿"""Algorithmes d'analyse des automates finis (graphe sous-jacent)."""
+"""Algorithmes d'analyse des automates finis (graphe sous-jacent)."""
 from collections import deque
 from typing import FrozenSet
 
@@ -333,8 +333,17 @@ class AnalyseMixin:
 
         Complexity
         ----------
-        O(|Q| * (|Q| + |E|))
+        For a DFA or NFA: O((1 + |E|) * (|Q| + |E|)).
+        For a GNFA, state elimination can produce an exponential regex.
         """
+        if isinstance(self, GNFA):
+            from ..nfa import ExtendedNFA
+
+            expression = self.to_regex()
+            if expression in (None, ""):
+                return True
+            nfa = ExtendedNFA.from_regex(expression, input_symbols=self.input_symbols)
+            return nfa.is_finite()
         useful = self.useful_states()
         for u in useful:
             for v, is_eps in self._edges(u):
@@ -703,13 +712,22 @@ class AnalyseMixin:
 
     def epsilon_closure(self, states) -> FrozenSet:
         """
-        Epsilon-closure of a set of states.
+        Epsilon-closure of a single state or an iterable of states.
+
+        A registered hashable state is interpreted as one state. To
+        explicitly pass a collection, wrap its members in a list or set.
 
         Complexity
         ----------
         O(|Q| + |E|)
         """
-        closure = set(states)
+        try:
+            single = not isinstance(states, set) and states in self.states
+        except TypeError:
+            single = False
+        closure = {states} if single else set(states)
+        if not closure <= self.states:
+            raise ValueError("epsilon_closure received an unknown state")
         stack = list(closure)
         if isinstance(self, NFA):
             while stack:

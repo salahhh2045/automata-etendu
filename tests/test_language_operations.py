@@ -1,4 +1,4 @@
-﻿from automata_extensions.fa import ExtendedDFA
+from automata_extensions.fa import ExtendedDFA
 
 
 def make_automata():
@@ -205,6 +205,8 @@ def test_residual_automaton_preserves_language_and_is_minimal():
     automate = make_exact_ab_dfa()
     result = automate.residual_automaton()
 
+    # The empty residual after an impossible prefix is explicit.
+    assert result.is_complete()
     assert result.is_minimal()
     assert result.language_equals(automate)
     assert result.accepts_input("ab")
